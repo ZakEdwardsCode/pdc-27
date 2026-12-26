@@ -1,10 +1,23 @@
-# Alley Pally 27 — Unofficial Darts Game
+<h1 align="center">Alley Pally 27</h1>
 
-![Alley Pally 27](public/images/match-crowd.webp)
+<p align="center"><a href="https://alley-pally-27-khpaaa-preview.freebuff.site/"><img src="docs/images/home.webp" alt="Alley Pally 27 home screen" width="100%"></a></p>
 
-A browser darts game inspired by the “PDC 27” mock-ups: real pros with real 2026 stats, a 3D
-board, walk-ons, a five-round Road to Ally Pally career, pub games, a practice lab and a
-dart-building workshop. You throw every dart yourself with mouse, touch or keyboard.
+<p align="center"><b>A darts game where you throw every dart yourself.</b></p>
+
+<p align="center"><a href="https://alley-pally-27-khpaaa-preview.freebuff.site/">▶ Play it now</a> &nbsp;·&nbsp; phone, computer and Xbox &nbsp;·&nbsp; unofficial fan project</p>
+
+Twenty real pros, a 3-D board and a career that ends in a world final. Hold to focus, release when the rings meet. Every dart is scored against the real measurements of a board, down to the millimetre.
+
+| | |
+|---|---|
+| <img src="docs/images/match.webp" alt="At the oche."> | <img src="docs/images/walk-on.webp" alt="The walk-on."> |
+| **At the oche.** Live scores, checkout routes and a heart rate that shakes your aim. | **The walk-on.** Tunnel, lights and music made live in the browser. |
+| <img src="docs/images/career.webp" alt="Your own pro."> | <img src="docs/images/dart-lab.webp" alt="The dart lab."> |
+| **Your own pro.** Create a player and climb five rounds to world number one. | **The dart lab.** Barrels, shafts, flights and points, each with a trade-off. |
+| <img src="docs/images/pub-games.webp" alt="Pub games."> | <img src="docs/images/practice.webp" alt="Practice."> |
+| **Pub games.** Around the Clock, Bob’s 27 and 180 Hunt. | **Practice.** Scoring and checkout drills with a heat map. |
+
+The computer players are tuned by simulating full legs until their averages sit close to the real player’s. [See how close they get](#how-the-ai-plays).
 
 > **Unofficial fan project.** Not affiliated with, endorsed by or connected to the PDC, EA
 > Sports, Alexandra Palace or any professional darts organisation. There are no official
