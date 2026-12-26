@@ -11,6 +11,7 @@ import {
 import { targetPoint } from '../game/rules';
 import { audio } from '../game/audio';
 import { Dartboard3D } from '../components/Dartboard3D';
+import { setNavSuppressed } from '../game/xbox';
 import { Confetti } from '../components/Graphics';
 import { PARTY_ICONS } from './PartyScreen';
 
@@ -96,6 +97,12 @@ export function PartyGameScreen({ game, profile, onRecord, onExit }: PartyGameSc
     setResetKey((k) => k + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
+
+  // Xbox mode: the pad throws while the challenge is live; menus work again on the cards.
+  useEffect(() => {
+    setNavSuppressed(phase === 'playing');
+    return () => setNavSuppressed(false);
+  }, [phase]);
 
   // Live timer for Around the Clock.
   useEffect(() => {
@@ -419,10 +426,10 @@ export function PartyGameScreen({ game, profile, onRecord, onExit }: PartyGameSc
               <small>{def.bestUnit}</small>
             </div>
             <div className="pm-actions">
-              <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startGame}>
+              <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startGame} data-gp-default>
                 <Play size={18} fill="currentColor" /> START CHALLENGE
               </button>
-              <button type="button" className="btn btn-ghost btn-block" onClick={onExit}>BACK TO HUB</button>
+              <button type="button" className="btn btn-ghost btn-block" onClick={onExit} data-gp-back>BACK TO HUB</button>
             </div>
           </div>
         </div>
@@ -446,10 +453,10 @@ export function PartyGameScreen({ game, profile, onRecord, onExit }: PartyGameSc
                 : `Your best remains ${formatPartyBest(profile.best, game)}. Go again and chase it down.`}
             </p>
             <div className="pm-actions">
-              <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startGame}>
+              <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startGame} data-gp-default>
                 <RotateCcw size={17} /> PLAY AGAIN
               </button>
-              <button type="button" className="btn btn-dark btn-block" onClick={onExit}>
+              <button type="button" className="btn btn-dark btn-block" onClick={onExit} data-gp-back>
                 BACK TO HUB <ArrowRight size={16} />
               </button>
             </div>

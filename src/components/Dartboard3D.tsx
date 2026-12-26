@@ -5,6 +5,7 @@ import { RING, clamp, gaussian, scoreFromPoint } from '../game/rules';
 import { createBoardTexture, createDartMesh, disposeObject } from './boardTexture';
 import { getEquipmentMods } from '../data/equipment';
 import { audio } from '../game/audio';
+import { getActivePad, isXboxMode } from '../game/xbox';
 
 export interface DartboardHandle {
   addDart: (result: DartResult, delayMs?: number) => void;
@@ -216,6 +217,9 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
     let chargeStart = 0;
     let busy = false;
     let activePointer: number | null = null;
+    let chargeVia: 'pointer' | 'keyboard' | 'pad' | null = null;
+    let padHeld = false;
+    let lastFrameT = 0;
 
     const canAim = () => enabledRef.current && !busy;
 
@@ -311,6 +315,7 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
     const cancelCharge = () => {
       if (!charging) return;
       charging = false;
+      chargeVia = null;
       busy = false;
       shell.classList.remove('is-charging');
     };
@@ -328,9 +333,10 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
       }
     };
 
-    const startCharge = () => {
+    const startCharge = (via: 'pointer' | 'keyboard' | 'pad') => {
       if (charging || !canAim()) return;
       charging = true;
+      chargeVia = via;
       chargeStart = performance.now();
       busy = true;
       shell.classList.add('is-charging');
@@ -349,6 +355,7 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
       const phase = (chargeSec / currentPeriod()) % 1;
       const q = clamp(1 - Math.abs(phase - 0.5) / currentTolerance(), 0, 1);
       charging = false;
+      chargeVia = null;
       shell.classList.remove('is-charging');
       busy = true;
 
@@ -386,7 +393,7 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
       setAimFromEvent(ev);
       activePointer = ev.pointerId;
       try { canvas.setPointerCapture(ev.pointerId); } catch { /* not supported */ }
-      startCharge();
+      startCharge('pointer');
     };
     const onPointerUp = (ev: PointerEvent) => {
       if (activePointer !== ev.pointerId) return;
@@ -407,7 +414,7 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
         if (!enabledRef.current) return;
         ev.preventDefault();
         if (ev.repeat) return;
-        if (!charging) startCharge();
+        if (!charging) startCharge('keyboard');
       } else if (ev.code.startsWith('Arrow')) {
         if (!enabledRef.current || charging) return;
         ev.preventDefault();
@@ -485,6 +492,40 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
       const now = performance.now();
       const t = now / 1000;
       const chargeSec = charging ? (now - chargeStart) / 1000 : 0;
+      const dt = lastFrameT ? Math.min(0.05, Math.max(0.001, (now - lastFrameT) / 1000)) : 0.016;
+      lastFrameT = now;
+
+      // Gamepad throwing: left stick aims, hold A (or right trigger) to focus, release to throw.
+      const pad = enabledRef.current ? getActivePad() : null;
+      if (pad) {
+        const ax = pad.axes[0] ?? 0;
+        const ay = pad.axes[1] ?? 0;
+        const dz = 0.18;
+        const stickX = Math.abs(ax) > dz ? (ax - Math.sign(ax) * dz) / (1 - dz) : 0;
+        const stickY = Math.abs(ay) > dz ? (ay - Math.sign(ay) * dz) / (1 - dz) : 0;
+        const curve = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 1.6);
+        if (canAim() && !charging && (stickX !== 0 || stickY !== 0)) {
+          const cur = baseAimRef.current;
+          const speed = 235;
+          baseAimRef.current = clampAim(
+            cur.x + curve(stickX) * speed * dt,
+            cur.y - curve(stickY) * speed * dt,
+          );
+        }
+        const valueA = pad.buttons[0]?.value ?? (pad.buttons[0]?.pressed ? 1 : 0);
+        const valueRT = pad.buttons[7]?.value ?? (pad.buttons[7]?.pressed ? 1 : 0);
+        const held = valueA > 0.5 || valueRT > 0.5;
+        if (held && !padHeld) {
+          padHeld = true;
+          if (!charging) startCharge('pad');
+        } else if (!held && padHeld) {
+          padHeld = false;
+          if (charging && chargeVia === 'pad') releaseDart();
+        }
+      } else if (padHeld) {
+        padHeld = false;
+        if (charging && chargeVia === 'pad') cancelCharge();
+      }
 
       // Camera focus zoom + tiny shake for maximums.
       const targetZ = baseZRef.current * (charging ? 0.956 : 1);
@@ -562,8 +603,9 @@ export const Dartboard3D = forwardRef<DartboardHandle, Dartboard3DProps>(functio
 
       // Hint line under the board.
       let hint = '';
+      const padHints = Boolean(getActivePad()) || isXboxMode();
       if (live && charging) hint = 'RELEASE WHEN THE RINGS MEET';
-      else if (live) hint = 'MOVE TO AIM · HOLD TO FOCUS · RELEASE TO THROW';
+      else if (live) hint = padHints ? 'STICK TO AIM · HOLD A TO FOCUS · RELEASE A TO THROW' : 'MOVE TO AIM · HOLD TO FOCUS · RELEASE TO THROW';
       else if (enabledRef.current) hint = 'STEADY...';
       if (hintEl && hint !== hintedText) {
         hintedText = hint;

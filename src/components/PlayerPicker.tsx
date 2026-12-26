@@ -61,7 +61,7 @@ export function PlayerPicker({ side, currentId, otherId, onConfirm, onClose }: P
             <div className="eyebrow">EXHIBITION <ArrowRight size={12} /> SELECT PLAYER</div>
             <h2>{sideLabel}</h2>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close player select">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close player select" data-gp-back>
             <X size={20} />
           </button>
         </header>

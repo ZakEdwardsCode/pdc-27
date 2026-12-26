@@ -1,0 +1,19 @@
+{
+  "name": "Alley Pally 27 — Unofficial Darts Game",
+  "short_name": "Alley Pally 27",
+  "description": "Unofficial browser darts game with 20 real pros, 2026 stats, a 3D board, Road to Ally Pally career, party games, practice and an Xbox controller mode.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

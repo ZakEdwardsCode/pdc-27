@@ -59,6 +59,14 @@ export function WalkOnScreen({ config, p1, p2, profile, onEnter }: WalkOnScreenP
     return () => audio.stopWalkOn();
   }, []);
 
+  // Controller: B or Esc skips the entrance straight to the oche.
+  useEffect(() => {
+    const skip = () => finish();
+    window.addEventListener('xbox-back', skip);
+    return () => window.removeEventListener('xbox-back', skip);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const sparks = Array.from({ length: 26 }, (_, i) => ({
     left: i % 2 === 0 ? 4 + (i * 5) % 18 : 78 + (i * 7) % 18,
     delay: ((i * 7) % 20) / 10,
@@ -172,7 +180,7 @@ export function WalkOnScreen({ config, p1, p2, profile, onEnter }: WalkOnScreenP
           <b>{config.eventName.toUpperCase()}</b>
           <span>{config.roundName} · {venue.name.toUpperCase()}, {venue.city.toUpperCase()} · BEST OF {config.setsToWin * 2 - 1} SETS</span>
         </div>
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => (step >= 2 ? finish() : setStep((s) => s + 1))}>
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => (step >= 2 ? finish() : setStep((s) => s + 1))} data-gp-default>
           {step >= 2 ? 'TAKE TO THE OCHE' : step === 0 ? 'NEXT PLAYER' : 'FACE-OFF'} <ArrowRight size={18} />
         </button>
       </footer>

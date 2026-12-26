@@ -15,6 +15,7 @@ import {
 } from '../game/rules';
 import { getEquipmentMods, getVenue } from '../data/equipment';
 import { audio } from '../game/audio';
+import { resetXboxFocus, setNavSuppressed, useXbox } from '../game/xbox';
 import { resolveMatchPlayers } from '../game/setup';
 import { Dartboard3D, type DartboardHandle } from '../components/Dartboard3D';
 import { Avatar } from '../components/Avatar';
@@ -76,6 +77,7 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [results, setResults] = useState<MatchOutcome | null>(null);
   const [paused, setPaused] = useState(false);
+  const xbox = useXbox();
 
   const boardRef = useRef<DartboardHandle>(null);
   const timersRef = useRef<number[]>([]);
@@ -428,6 +430,34 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
     onExit(action === 'career' ? 'career' : action);
   };
 
+  // ------- Xbox / controller ---------------------------------------------------
+  // While the oche is live the pad belongs to the board; in the pause and result
+  // cards it drives the menu. Start or B pauses and resumes.
+  useEffect(() => {
+    setNavSuppressed(!paused && !results);
+    return () => setNavSuppressed(false);
+  }, [paused, results]);
+
+  useEffect(() => {
+    if (xbox.mode && (paused || results)) resetXboxFocus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, results, xbox.mode]);
+
+  useEffect(() => {
+    const onPadMenu = () => {
+      if (results) return;
+      if (paused) resumeMatch();
+      else pauseMatch();
+    };
+    window.addEventListener('xbox-start', onPadMenu);
+    window.addEventListener('xbox-back', onPadMenu);
+    return () => {
+      window.removeEventListener('xbox-start', onPadMenu);
+      window.removeEventListener('xbox-back', onPadMenu);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, results]);
+
   // ------- derived display ---------------------------------------------------
 
   const s1 = sideSummary(state.p1);
@@ -671,8 +701,8 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
             )}
           </section>
 
-          <div className="side-controls">
-            <Crosshair size={13} /> <span>MOUSE / TOUCH OR ARROW KEYS + SPACE</span>
+          <div className={`side-controls ${xbox.mode ? 'is-pad' : ''}`}>
+            <Crosshair size={13} /> <span>{xbox.mode ? 'XBOX PAD · STICK AIM · HOLD A FOCUS · RELEASE A THROW · START PAUSE' : xbox.padConnected ? 'GAMEPAD READY · STICK AIM · HOLD A FOCUS · RELEASE A THROW' : 'MOUSE / TOUCH OR ARROW KEYS + SPACE'}</span>
           </div>
         </aside>
       </main>
@@ -681,7 +711,7 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
       {paused && !results && (
         <div className="modal-backdrop pause-backdrop" role="dialog" aria-modal="true" aria-label="Match paused">
           <div className="pause-card">
-            <button type="button" className="icon-btn pause-close" onClick={resumeMatch} aria-label="Close pause menu"><X size={18} /></button>
+            <button type="button" className="icon-btn pause-close" onClick={resumeMatch} aria-label="Close pause menu" data-gp-back><X size={18} /></button>
             <div className="eyebrow">MATCH PAUSED</div>
             <h2>TAKE A BREATH.</h2>
             <p className="pause-score">
@@ -689,7 +719,7 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
               <small>Set {setNumber} · Leg {state.legNumber}</small>
             </p>
             <div className="pause-actions">
-              <button type="button" className="btn btn-primary btn-lg btn-block" onClick={resumeMatch}><Play size={17} fill="currentColor" /> RESUME MATCH</button>
+              <button type="button" className="btn btn-primary btn-lg btn-block" onClick={resumeMatch} data-gp-default><Play size={17} fill="currentColor" /> RESUME MATCH</button>
               <button type="button" className="btn btn-ghost btn-block" onClick={abandonMatch}>ABANDON MATCH · NO RESULT SAVED</button>
             </div>
             <small className="pause-note">Abandoning leaves your Road to Ally Pally exactly where it was, so you can replay the round.</small>
@@ -758,12 +788,12 @@ export function MatchScreen({ config, profile, onRecord, onExit }: MatchScreenPr
 
             <div className="results-actions">
               {config.mode === 'career' ? (
-                <button type="button" className="btn btn-primary btn-xl" onClick={() => handleResultAction('career')}>
+                <button type="button" className="btn btn-primary btn-xl" onClick={() => handleResultAction('career')} data-gp-default>
                   {results.won && config.roundName === 'World Final' ? 'LIFT THE TROPHY' : results.won ? 'CONTINUE THE ROAD' : 'BACK TO CAREER'} <ArrowRight size={18} />
                 </button>
               ) : (
                 <>
-                  <button type="button" className="btn btn-primary btn-lg" onClick={() => handleResultAction('rematch')}>
+                  <button type="button" className="btn btn-primary btn-lg" onClick={() => handleResultAction('rematch')} data-gp-default>
                     <RotateCcw size={17} /> REMATCH
                   </button>
                   <button type="button" className="btn btn-dark btn-lg" onClick={() => handleResultAction('exhibition')}>

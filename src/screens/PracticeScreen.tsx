@@ -7,6 +7,7 @@ import type { DartResult, Profile } from '../types';
 import { bestRoute, formatRoute, targetPoint } from '../game/rules';
 import { audio } from '../game/audio';
 import { Dartboard3D, type DartboardHandle } from '../components/Dartboard3D';
+import { isXboxMode, resetXboxFocus, setNavSuppressed } from '../game/xbox';
 import { Confetti } from '../components/Graphics';
 
 type CSSVars = CSSProperties & Record<string, string | number>;
@@ -89,6 +90,13 @@ export function PracticeScreen({ profile, onRecord }: PracticeScreenProps) {
     }
   };
   useEffect(() => () => clearTimer(), []);
+
+  // Xbox mode: pad throws while a drill is live; the highlight returns when the drill ends.
+  useEffect(() => {
+    setNavSuppressed(phase === 'playing' || phase === 'between');
+    if (phase === 'done' && isXboxMode()) resetXboxFocus();
+    return () => setNavSuppressed(false);
+  }, [phase]);
 
   // ---------------- Scoring Lab state ----------------
   const [scoringDarts, setScoringDartsState] = useState<DartResult[]>([]);
@@ -390,7 +398,7 @@ export function PracticeScreen({ profile, onRecord }: PracticeScreenProps) {
                       <li><span>Your best visit and a live heat map show where the magic happened.</span></li>
                       <li><span>Your record is the best 10-visit average, saved on this device.</span></li>
                     </ul>
-                    <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startScoring}>
+                    <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startScoring} data-gp-default>
                       <Play size={18} fill="currentColor" /> START SCORING LAB
                     </button>
                     <div className="lab-hint"><Keyboard size={14} /> Hold to focus with the mouse or touch. Arrow keys + Space also work.</div>
@@ -477,7 +485,7 @@ export function PracticeScreen({ profile, onRecord }: PracticeScreenProps) {
                       <li><span>The checkout route updates after every dart.</span></li>
                       <li><span>Your record is the most finishes landed out of 5.</span></li>
                     </ul>
-                    <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startCheckout}>
+                    <button type="button" className="btn btn-primary btn-xl btn-block" onClick={startCheckout} data-gp-default>
                       <Play size={18} fill="currentColor" /> START CHECKOUT LAB
                     </button>
                     <div className="lab-hint"><Keyboard size={14} /> Hit the double to check out. 0 without a double, or 1 left, is a bust.</div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Coins, Menu, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { Coins, Gamepad2, Menu, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import type {
   Appearance, CreatedPro, Equipment, Loadout, MatchConfig, MatchOutcome, Profile,
 } from './types';
@@ -10,6 +10,8 @@ import type { PartyGameId } from './data/party';
 import { levelInfo, loadProfile, saveProfile } from './game/storage';
 import { resolveMatchPlayers } from './game/setup';
 import { audio } from './game/audio';
+import { resetXboxFocus, toggleXboxMode, useXbox } from './game/xbox';
+import { ControllerBar } from './components/ControllerBar';
 import { Avatar } from './components/Avatar';
 import { BrandMark } from './components/Graphics';
 import { HomeScreen } from './screens/HomeScreen';
@@ -141,6 +143,7 @@ function applyMatchToProfile(prev: Profile, outcome: MatchOutcome): MatchUpdate 
 
 export default function App() {
   const [profile, setProfileState] = useState<Profile>(() => loadProfile());
+  const xbox = useXbox();
   const profileRef = useRef(profile);
   const updateProfile = (next: Profile) => {
     profileRef.current = next;
@@ -211,6 +214,41 @@ export default function App() {
   const handleNav = (next: Screen) => {
     if (next === 'exhibition') setExhibitionP1(undefined);
     go(next);
+  };
+
+  // Xbox / TV mode: highlight the best control on each screen, and let B go back.
+  useEffect(() => {
+    if (xbox.mode) resetXboxFocus();
+  }, [screen, xbox.mode]);
+
+  useEffect(() => {
+    const onBack = () => {
+      const immersiveNow = Boolean(matchConfig && (screen === 'walkon' || screen === 'match')) || screen === 'party-game';
+      if (immersiveNow) return;
+      if (menuOpen) {
+        setMenuOpen(false);
+        return;
+      }
+      if (screen !== 'home') {
+        setExhibitionP1(undefined);
+        go('home');
+      }
+    };
+    window.addEventListener('xbox-back', onBack);
+    return () => window.removeEventListener('xbox-back', onBack);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, menuOpen, matchConfig]);
+
+  const handleXboxToggle = () => {
+    const on = toggleXboxMode();
+    audio.init();
+    audio.resume();
+    pushToast(
+      on
+        ? 'Xbox mode on: stick or D-pad moves, A selects, B goes back.'
+        : 'Xbox mode off: phone and mouse layout restored.',
+      'info',
+    );
   };
 
   const startMatch = (config: MatchConfig) => {
@@ -441,6 +479,7 @@ export default function App() {
       <>
         {immersive}
         {toastStack}
+        <ControllerBar />
       </>
     );
   }
@@ -556,6 +595,16 @@ export default function App() {
             </div>
             <button
               type="button"
+              className={`tb-icon tb-xbox-toggle ${xbox.mode ? 'is-on' : ''}`}
+              onClick={handleXboxToggle}
+              aria-label={xbox.mode ? 'Turn Xbox mode off' : 'Turn Xbox mode on'}
+              aria-pressed={xbox.mode}
+              title={xbox.mode ? 'Xbox mode on' : 'Xbox / TV mode'}
+            >
+              <Gamepad2 size={18} />
+            </button>
+            <button
+              type="button"
               className={`tb-icon ${profile.settings.sound ? 'is-on' : ''}`}
               onClick={toggleSound}
               aria-label={profile.settings.sound ? 'Mute sound' : 'Turn sound on'}
@@ -588,11 +637,19 @@ export default function App() {
               statistics are used for identification and commentary. Data snapshot: {DATA_SNAPSHOT} (LiveDarts, OcheData, PDC).
               All illustrations, avatars, walk-on themes and synth audio are original. Saves live in this browser.
             </p>
+            <a
+              className="footer-download"
+              href="download/Alley-Pally-27-Offline.html"
+              download="Alley-Pally-27-Offline.html"
+            >
+              DOWNLOAD THE GAME · 1 FILE
+            </a>
           </div>
         </footer>
       )}
 
       {toastStack}
+      <ControllerBar />
     </div>
   );
 }

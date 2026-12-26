@@ -294,7 +294,7 @@ export function ExhibitionScreen({ profile, initialP1Id, onStart, onBackToHome, 
               <small>{configVenueCity(venueId)} · {selectedFormat.title} · {startScore} · {difficulty === 'pro' ? 'Pro AI' : 'Elite AI'}</small>
             </div>
           </div>
-          <button type="button" className="btn btn-primary btn-xl" onClick={start}>
+          <button type="button" className="btn btn-primary btn-xl" onClick={start} data-gp-default>
             WALK TO THE OCHE <ArrowRight size={19} />
           </button>
         </div>

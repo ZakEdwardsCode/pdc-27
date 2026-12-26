@@ -1,0 +1,118 @@
+/* ==========================================================================
+   ALLEY PALLY 27 — Xbox / TV mode
+   Active only when body has .xbox-on (auto on Xbox, ?xbox=1, pad connected,
+   or the controller button in the top bar). The phone layout is untouched.
+   ========================================================================== */
+
+html.xbox-on { scroll-padding-bottom: 96px; }
+
+body.xbox-on { padding-bottom: 62px; }
+body.xbox-on .match-screen,
+body.xbox-on .party-game-screen { padding-bottom: 68px; }
+
+/* 10-foot scaling on TV-sized screens (1.25x on 1080p, 1.6x on 4K panels). */
+@media (min-width: 1700px) {
+  body.xbox-on { zoom: 1.25; }
+}
+@media (min-width: 2600px) {
+  body.xbox-on { zoom: 1.6; }
+}
+
+/* ---------------- controller highlight ---------------- */
+body.xbox-on .gp-focus,
+body.xbox-on :focus-visible {
+  outline: 4px solid var(--lime) !important;
+  outline-offset: 4px !important;
+  z-index: 5;
+}
+body.xbox-on .gp-focus {
+  box-shadow: 0 0 0 8px rgba(214, 255, 63, 0.2), 0 0 46px rgba(214, 255, 63, 0.36) !important;
+  border-color: var(--lime) !important;
+  transition: box-shadow 0.12s ease, transform 0.12s ease !important;
+}
+body.xbox-on .btn.gp-focus,
+body.xbox-on .mode-card.gp-focus,
+body.xbox-on .player-card.gp-focus,
+body.xbox-on .record-promo.gp-focus {
+  transform: translateY(-3px) scale(1.02);
+}
+body.xbox-on .swatch.gp-focus,
+body.xbox-on .icon-btn.gp-focus {
+  outline-offset: 3px !important;
+}
+
+/* ---------------- bigger TV controls ---------------- */
+body.xbox-on .topbar-inner { height: 86px; }
+body.xbox-on .brand-mark { width: 46px; height: 46px; }
+body.xbox-on .brand-text b { font-size: 26px; }
+body.xbox-on .brand-text small { font-size: 9.5px; }
+body.xbox-on .nav-link { font-size: 18px; padding: 11px 15px; }
+body.xbox-on .tb-icon,
+body.xbox-on .tb-burger { width: 44px; height: 44px; }
+body.xbox-on .btn-lg { padding: 16px 30px; font-size: 19px; }
+body.xbox-on .btn-xl { padding: 19px 36px; font-size: 21px; }
+body.xbox-on .btn-sm { padding: 10px 16px; font-size: 14px; }
+body.xbox-on .hero-lead { font-size: 17px; }
+body.xbox-on .mode-content h3 { font-size: 25px; }
+body.xbox-on .mode-content p { font-size: 14px; }
+body.xbox-on .side-controls.is-pad { color: var(--lime); border-color: rgba(214, 255, 63, 0.32); }
+body.xbox-on .board-hint { font-size: 12px; padding: 8px 15px; }
+body.xbox-on .mt-menu-btn { padding: 10px 16px; font-size: 15px; }
+body.xbox-on .tb-xbox-toggle { color: #0a0d13; background: var(--lime); border-color: var(--lime); }
+
+/* ---------------- controller legend bar ---------------- */
+.controller-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 640;
+  display: none; align-items: center; justify-content: space-between; gap: 18px;
+  min-height: 52px; padding: 8px 22px;
+  background: linear-gradient(180deg, rgba(6, 9, 15, 0.86), rgba(4, 6, 11, 0.98));
+  border-top: 1px solid rgba(214, 255, 63, 0.3);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-family: var(--font-head); font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #cdd6e4; font-size: 13px; line-height: 1;
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.45);
+}
+body.xbox-on .controller-bar { display: flex; }
+.controller-bar.is-play { border-top-color: rgba(214, 255, 63, 0.55); }
+.cb-side { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cb-brand { color: var(--lime); letter-spacing: 0.14em; }
+.cb-brand b { font-size: 15px; }
+.cb-keys { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; }
+.cb-keys > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cb-keys em { font-style: normal; color: #fff; }
+.gp-key {
+  display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 8px;
+  border-radius: 999px; background: #1a2334; border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff; font-family: var(--font-head); font-weight: 800; font-size: 12px;
+  line-height: 1; letter-spacing: 0.03em; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+.gp-key.is-a { background: #3ce38a; color: #04200f; border-color: #8bf7be; }
+.gp-key.is-b { background: #ff5b6b; color: #2b0509; border-color: #ffa1ab; }
+.gp-key.is-lb,
+.gp-key.is-rb,
+.gp-key.is-start { padding: 0 10px; }
+.gp-stick {
+  display: inline-grid; place-items: center; width: 25px; height: 25px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #475773, #131b2a 75%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+.cb-pad { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #8290a7; white-space: nowrap; }
+.cb-pad i { width: 8px; height: 8px; border-radius: 50%; background: #56637a; }
+.cb-pad.is-on { color: var(--green); }
+.cb-pad.is-on i { background: var(--green); box-shadow: 0 0 10px rgba(60, 227, 138, 0.85); }
+
+@media (max-width: 980px) {
+  .cb-pad { display: none; }
+  .cb-keys { gap: 12px; font-size: 11px; }
+}
+@media (max-width: 760px) {
+  /* Keep the normal phone top bar clean: no controller button until Xbox mode is on. */
+  body:not(.xbox-on) .tb-xbox-toggle { display: none; }
+  body.xbox-on .brand-text { display: none; }
+}
+@media (max-width: 700px) {
+  .cb-brand { display: none; }
+  .controller-bar { justify-content: center; padding: 8px 10px; min-height: 46px; }
+  body.xbox-on { padding-bottom: 54px; }
+  .cb-keys > span:nth-child(n + 4) { display: none; }
+}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
-  ArrowRight, Crosshair, Gamepad2, Play, Sparkles, Target, Trophy, Wrench, Zap,
+  ArrowRight, Crosshair, Download, Gamepad2, Play, Sparkles, Target, Trophy, Wrench, Zap,
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { DATA_SNAPSHOT, PLAYERS } from '../data/players';
@@ -8,6 +8,7 @@ import { levelInfo } from '../game/storage';
 import { Avatar } from '../components/Avatar';
 import { HeroBoard, NationBadge, TrophyGraphic } from '../components/Graphics';
 import { PlayerCard } from '../components/PlayerCard';
+import { useXbox } from '../game/xbox';
 
 type CSSVars = CSSProperties & Record<string, string | number>;
 
@@ -22,6 +23,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ profile, onQuickMatch, onPlayCareer, onOpenExhibition, onNavigate, onFeaturePlayer }: HomeScreenProps) {
   const lvl = levelInfo(profile.xp);
+  const xbox = useXbox();
   const littler = PLAYERS[0];
   const vanVeen = PLAYERS[1];
   const winPct = profile.stats.matches ? Math.round((profile.stats.wins / profile.stats.matches) * 100) : 0;
@@ -54,7 +56,7 @@ export function HomeScreen({ profile, onQuickMatch, onPlayCareer, onOpenExhibiti
               and see if you can average a ton when it actually matters.
             </p>
             <div className="hero-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={onQuickMatch}>
+              <button type="button" className="btn btn-primary btn-lg" onClick={onQuickMatch} data-gp-default>
                 <Play size={18} fill="currentColor" /> PLAY A MATCH
               </button>
               <button type="button" className="btn btn-dark btn-lg" onClick={onPlayCareer}>
@@ -103,7 +105,7 @@ export function HomeScreen({ profile, onQuickMatch, onPlayCareer, onOpenExhibiti
               <div className="hfb-icon"><Crosshair size={18} /></div>
               <div>
                 <strong>100+ averages are earned.</strong>
-                <span>Aim with the mouse. Hold to focus. Release as the two rings meet. Every dart is live.</span>
+                <span>{xbox.mode ? 'Left stick aims. Hold A to focus. Release A as the two rings meet. Every dart is live.' : 'Aim with the mouse. Hold to focus. Release as the two rings meet. Every dart is live.'}</span>
               </div>
             </div>
           </div>
@@ -344,6 +346,14 @@ export function HomeScreen({ profile, onQuickMatch, onPlayCareer, onOpenExhibiti
           <div className="footer-meta">
             <span>Data snapshot: {DATA_SNAPSHOT} · LiveDarts / OcheData / PDC</span>
             <span>Original synth walk-on audio · No licensed tracks</span>
+            <span>On Xbox: open this page in Edge and press A on your pad · Phone: just tap</span>
+            <a
+              className="footer-download"
+              href="download/Alley-Pally-27-Offline.html"
+              download="Alley-Pally-27-Offline.html"
+            >
+              <Download size={14} /> DOWNLOAD THE WHOLE GAME · ONE FILE · PLAYS OFFLINE
+            </a>
           </div>
         </div>
       </footer>
