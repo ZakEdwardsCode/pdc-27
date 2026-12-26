@@ -1,0 +1,766 @@
+import type {
+  Appearance,
+  CreatedPro,
+  MatchConfig,
+  NationCode,
+  Player,
+  PlayerAttrs,
+  Target,
+} from '../types';
+import { ROUTE_OPPONENT_RANKS } from '../game/rules';
+
+export const NATION_NAMES: Record<NationCode, string> = {
+  ENG: 'England',
+  NED: 'Netherlands',
+  WAL: 'Wales',
+  SCO: 'Scotland',
+  NIR: 'Northern Ireland',
+  GER: 'Germany',
+};
+
+export const DATA_SNAPSHOT = '23 Dec 2026';
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+export function deriveAttrs(p: {
+  avg: number;
+  checkout: number;
+  t20: number;
+  winRate: number;
+  composure: number;
+}): PlayerAttrs {
+  return {
+    scoring: clamp(Math.round(58 + (p.avg - 88) * 3.0 + (p.t20 - 35) * 0.45), 62, 99),
+    finishing: clamp(Math.round(50 + (p.checkout - 30) * 2.5), 62, 99),
+    pressure: p.composure,
+    consistency: clamp(Math.round(60 + (p.avg - 88) * 1.8 + (p.winRate - 45) * 0.5), 62, 99),
+  };
+}
+
+type Seed = Omit<Player, 'attrs'>;
+
+const SEEDS: Seed[] = [
+  {
+    id: 'littler',
+    name: 'Luke Littler',
+    nickname: 'The Nuke',
+    nation: 'ENG',
+    rank: 1,
+    age: 19,
+    dob: '21 Jan 2007',
+    avg: 101.6,
+    checkout: 45.4,
+    t20: 49.8,
+    winRate: 79.8,
+    highCheckout: 170,
+    max180sPerMatch: 5.7,
+    walkOn: { song: 'Greenlight', artist: 'Pitbull ft. Flo Rida & LunchMoney Lewis', mood: 'hype' },
+    dartsUsed: '23g Target',
+    titles: '2x World Champion (2025, 2026)',
+    bio: 'The world number one and back-to-back world champion. Blistering scoring, fearless finishing and the highest average on tour in 2026.',
+    form: ['W', 'W', 'L', 'L', 'W'],
+    overall: 97,
+    composure: 96,
+    accent: '#d6ff3f',
+    appearance: {
+      skin: '#f0b892', hair: '#5a3a24', hairStyle: 'quiff', beard: 'stubble',
+      shirt: '#0c1b48', shirtTrim: '#d6ff3f',
+    },
+  },
+  {
+    id: 'van-veen',
+    name: 'Gian van Veen',
+    nickname: 'The Giant',
+    nation: 'NED',
+    rank: 2,
+    age: 24,
+    dob: '23 Apr 2002',
+    avg: 96.57,
+    checkout: 46.8,
+    t20: 40.5,
+    winRate: 59.3,
+    highCheckout: 170,
+    max180sPerMatch: 3.3,
+    walkOn: { song: 'Astronomia', artist: 'Tony Igy & Vicetone', mood: 'hype' },
+    dartsUsed: 'Red Dragon',
+    titles: '2026 World Championship runner-up',
+    bio: 'The smooth-throwing Dutch star reached the 2026 world final and owns one of the sharpest finishing games on tour.',
+    form: ['W', 'W', 'L', 'L', 'W'],
+    overall: 93,
+    composure: 87,
+    accent: '#ff7048',
+    appearance: {
+      skin: '#e8b38d', hair: '#2a1e18', hairStyle: 'short', beard: 'none',
+      shirt: '#15171d', shirtTrim: '#f1f1ee',
+    },
+  },
+  {
+    id: 'price',
+    name: 'Gerwyn Price',
+    nickname: 'The Iceman',
+    nation: 'WAL',
+    rank: 3,
+    age: 41,
+    dob: '7 Mar 1985',
+    avg: 98.17,
+    checkout: 45.2,
+    t20: 43.6,
+    winRate: 66.7,
+    highCheckout: 170,
+    max180sPerMatch: 3.8,
+    walkOn: { song: 'Ice Ice Baby', artist: 'Vanilla Ice', mood: 'cool' },
+    dartsUsed: '23g Red Dragon',
+    titles: '2021 World Champion · 2026 Grand Slam winner',
+    bio: 'The former rugby man turned world champion. A ferocious competitor who won the 2026 Grand Slam of Darts.',
+    form: ['L', 'L', 'W', 'W', 'W'],
+    overall: 93,
+    composure: 91,
+    accent: '#57c9ff',
+    appearance: {
+      skin: '#e4a27e', hair: '#1c1715', hairStyle: 'buzz', beard: 'stubble',
+      shirt: '#131315', shirtTrim: '#e13b36',
+    },
+  },
+  {
+    id: 'humphries',
+    name: 'Luke Humphries',
+    nickname: 'Cool Hand',
+    nation: 'ENG',
+    rank: 4,
+    age: 31,
+    dob: '11 Feb 1995',
+    avg: 100.29,
+    checkout: 42.1,
+    t20: 46.3,
+    winRate: 67.4,
+    highCheckout: 170,
+    max180sPerMatch: 4.1,
+    walkOn: { song: 'I Predict A Riot', artist: 'Kaiser Chiefs', mood: 'rock' },
+    dartsUsed: '22g Red Dragon',
+    titles: '2024 World Champion · 2025 Premier League winner',
+    bio: 'Cool Hand is a relentless scorer and one of the heaviest 180 hitters in the sport. A champion on every big stage.',
+    form: ['W', 'W', 'L', 'W', 'W'],
+    overall: 95,
+    composure: 93,
+    accent: '#ffc552',
+    appearance: {
+      skin: '#f0bb95', hair: '#2a1d16', hairStyle: 'short', beard: 'stubble',
+      shirt: '#111c38', shirtTrim: '#e43f3f',
+    },
+  },
+  {
+    id: 'clayton',
+    name: 'Jonny Clayton',
+    nickname: 'The Ferret',
+    nation: 'WAL',
+    rank: 5,
+    age: 52,
+    dob: '9 Feb 1974',
+    avg: 96.43,
+    checkout: 46.1,
+    t20: 43.0,
+    winRate: 63.6,
+    highCheckout: 170,
+    max180sPerMatch: 3.3,
+    walkOn: { song: 'Johnny B. Goode', artist: 'Chuck Berry', mood: 'rock' },
+    dartsUsed: '22g Red Dragon',
+    titles: '2021 Premier League champion · 2026 Swiss Darts Trophy winner',
+    bio: 'The Ferret is one of darts\' great finishers: quick, humble and deadly on the outer ring.',
+    form: ['L', 'W', 'W', 'W', 'L'],
+    overall: 92,
+    composure: 90,
+    accent: '#ff5364',
+    appearance: {
+      skin: '#efb590', hair: '#4d3a2a', hairStyle: 'short', beard: 'none',
+      shirt: '#a5162a', shirtTrim: '#ffd23e',
+    },
+  },
+  {
+    id: 'van-gerwen',
+    name: 'Michael van Gerwen',
+    nickname: 'Mighty Mike',
+    nation: 'NED',
+    rank: 6,
+    age: 37,
+    dob: '25 Apr 1989',
+    avg: 96.25,
+    checkout: 40.6,
+    t20: 44.7,
+    winRate: 57.0,
+    highCheckout: 170,
+    max180sPerMatch: 3.2,
+    walkOn: { song: 'Seven Nation Army', artist: 'The White Stripes', mood: 'anthem' },
+    dartsUsed: '21.5g Winmau',
+    titles: '3x World Champion (2014, 2017, 2019)',
+    bio: 'Three-time world champion and one of the greatest players ever. Still capable of a spellbinding burst of scoring.',
+    form: ['W', 'W', 'L', 'W', 'L'],
+    overall: 91,
+    composure: 91,
+    accent: '#3ce38a',
+    appearance: {
+      skin: '#e5ae88', hair: '#2a2019', hairStyle: 'short', beard: 'stubble',
+      shirt: '#0d8a4a', shirtTrim: '#092b1c',
+    },
+  },
+  {
+    id: 'ross-smith',
+    name: 'Ross Smith',
+    nickname: 'Smudger',
+    nation: 'ENG',
+    rank: 7,
+    age: 37,
+    dob: '5 Jan 1989',
+    avg: 95.74,
+    checkout: 42.7,
+    t20: 42.1,
+    winRate: 69.6,
+    highCheckout: 160,
+    max180sPerMatch: 3.8,
+    walkOn: { song: 'Go Your Own Way', artist: 'Fleetwood Mac', mood: 'rock' },
+    dartsUsed: 'Unicorn',
+    titles: 'World #7 · 2026 European Championship semi-finalist',
+    bio: 'A popular English pro with a big maximum and a 70% win rate in 2026. Dangerous when he finds rhythm.',
+    form: ['W', 'W', 'L', 'W', 'W'],
+    overall: 89,
+    composure: 84,
+    accent: '#58e3b4',
+    appearance: {
+      skin: '#efbc98', hair: '#5f4a2e', hairStyle: 'short', beard: 'full',
+      shirt: '#0d6b47', shirtTrim: '#f3f3f2',
+    },
+  },
+  {
+    id: 'wade',
+    name: 'James Wade',
+    nickname: 'The Machine',
+    nation: 'ENG',
+    rank: 8,
+    age: 43,
+    dob: '6 Apr 1983',
+    avg: 96.19,
+    checkout: 43.2,
+    t20: 41.4,
+    winRate: 63.8,
+    highCheckout: 167,
+    max180sPerMatch: 2.9,
+    walkOn: { song: 'I\'m Still Standing', artist: 'Elton John', mood: 'anthem' },
+    dartsUsed: '20g Unicorn',
+    titles: '2x World Matchplay champion · 3x UK Open winner',
+    bio: 'The Machine is a left-hand artist with one of the best tactical brains in darts. Never gives a leg away cheaply.',
+    form: ['L', 'W', 'W', 'L', 'W'],
+    overall: 90,
+    composure: 88,
+    accent: '#6b95ff',
+    appearance: {
+      skin: '#eab691', hair: '#3a2a20', hairStyle: 'short', beard: 'none',
+      shirt: '#1a2a58', shirtTrim: '#d7a92f',
+    },
+  },
+  {
+    id: 'aspinall',
+    name: 'Nathan Aspinall',
+    nickname: 'The Asp',
+    nation: 'ENG',
+    rank: 9,
+    age: 35,
+    dob: '15 Jul 1991',
+    avg: 98.06,
+    checkout: 44.4,
+    t20: 46.2,
+    winRate: 61.1,
+    highCheckout: 170,
+    max180sPerMatch: 4.4,
+    walkOn: { song: 'Mr Brightside', artist: 'The Killers', mood: 'anthem' },
+    dartsUsed: '27g Target',
+    titles: 'World Matchplay champion',
+    bio: 'The Asp brings pure emotion and heavy scoring. Stockport\'s favourite son loves a big-stage battle.',
+    form: ['L', 'W', 'W', 'L', 'W'],
+    overall: 91,
+    composure: 88,
+    accent: '#ff604d',
+    appearance: {
+      skin: '#eab490', hair: '#5a3a22', hairStyle: 'short', beard: 'stubble',
+      shirt: '#cf232b', shirtTrim: '#121212',
+    },
+  },
+  {
+    id: 'bunting',
+    name: 'Stephen Bunting',
+    nickname: 'The Bullet',
+    nation: 'ENG',
+    rank: 10,
+    age: 41,
+    dob: '5 Apr 1985',
+    avg: 95.11,
+    checkout: 37.6,
+    t20: 40.8,
+    winRate: 46.8,
+    highCheckout: 167,
+    max180sPerMatch: 3.1,
+    walkOn: { song: 'Titanium', artist: 'David Guetta ft. Sia', mood: 'anthem' },
+    dartsUsed: '23g Target',
+    titles: '2014 BDO World Champion · 2024 World Masters winner',
+    bio: 'The Bullet is one of the sport\'s most loved characters. When the trebles flow, the Ally Pally crowd belts out every word.',
+    form: ['W', 'W', 'L', 'L', 'W'],
+    overall: 88,
+    composure: 82,
+    accent: '#f6e7b4',
+    appearance: {
+      skin: '#edb894', hair: '#3c2b20', hairStyle: 'short', beard: 'none',
+      shirt: '#1e2b5c', shirtTrim: '#f1efe6',
+    },
+  },
+  {
+    id: 'nijman',
+    name: 'Wessel Nijman',
+    nickname: 'The Dutch Diamond',
+    nation: 'NED',
+    rank: 11,
+    age: 26,
+    dob: '24 Aug 2000',
+    avg: 96.96,
+    checkout: 44.9,
+    t20: 39.1,
+    winRate: 59.3,
+    highCheckout: 170,
+    max180sPerMatch: 3.0,
+    walkOn: { song: 'Summer of \'69', artist: 'Bryan Adams', mood: 'anthem' },
+    dartsUsed: 'Winmau',
+    titles: 'World #11 · 74% win rate on the 2026 main tour',
+    bio: 'A silky Dutch scorer with ice in his veins and a knack for long unbeaten runs on the ProTour.',
+    form: ['L', 'W', 'W', 'W', 'L'],
+    overall: 89,
+    composure: 84,
+    accent: '#ffd23f',
+    appearance: {
+      skin: '#f0bd98', hair: '#a5703f', hairStyle: 'curly', beard: 'none',
+      shirt: '#141925', shirtTrim: '#f4c63d',
+    },
+  },
+  {
+    id: 'schindler',
+    name: 'Martin Schindler',
+    nickname: 'The Wall',
+    nation: 'GER',
+    rank: 12,
+    age: 30,
+    dob: '17 Aug 1996',
+    avg: 93.48,
+    checkout: 38.2,
+    t20: 41.5,
+    winRate: 53.3,
+    highCheckout: 170,
+    max180sPerMatch: 3.4,
+    walkOn: { song: 'In the End', artist: 'Linkin Park', mood: 'rock' },
+    dartsUsed: 'Target',
+    titles: 'European Tour champion · World #12',
+    bio: 'Germany\'s leading light. The Wall stands tall under pressure and can go toe-to-toe with anyone on his day.',
+    form: ['W', 'W', 'L', 'W', 'L'],
+    overall: 87,
+    composure: 82,
+    accent: '#ff7b3d',
+    appearance: {
+      skin: '#eab590', hair: '#2a1c15', hairStyle: 'short', beard: 'stubble',
+      shirt: '#161616', shirtTrim: '#e04a2f',
+    },
+  },
+  {
+    id: 'rock',
+    name: 'Josh Rock',
+    nickname: 'Rocky',
+    nation: 'NIR',
+    rank: 13,
+    age: 25,
+    dob: '13 Apr 2001',
+    avg: 94.29,
+    checkout: 39.3,
+    t20: 41.9,
+    winRate: 45.1,
+    highCheckout: 170,
+    max180sPerMatch: 3.4,
+    walkOn: { song: 'Welcome To The Party', artist: 'Dj Krissy', mood: 'hype' },
+    dartsUsed: 'Target',
+    titles: '2022 World Youth Champion',
+    bio: 'The Northern Irish powerhouse hits the board hard. A huge talent with explosive spells of treble hitting.',
+    form: ['L', 'W', 'L', 'W', 'L'],
+    overall: 87,
+    composure: 79,
+    accent: '#a78bfa',
+    appearance: {
+      skin: '#e8b28e', hair: '#3a2518', hairStyle: 'short', beard: 'stubble',
+      shirt: '#162b63', shirtTrim: '#d6ff3f',
+    },
+  },
+  {
+    id: 'searle',
+    name: 'Ryan Searle',
+    nickname: 'Heavy Metal',
+    nation: 'ENG',
+    rank: 14,
+    age: 39,
+    dob: '21 Oct 1987',
+    avg: 94.49,
+    checkout: 41.5,
+    t20: 44.6,
+    winRate: 51.0,
+    highCheckout: 170,
+    max180sPerMatch: 2.5,
+    walkOn: { song: 'Paranoid', artist: 'Black Sabbath', mood: 'rock' },
+    dartsUsed: '31g Harrows',
+    titles: '2026 World Championship semi-finalist',
+    bio: 'Heavy Metal throws some of the heaviest darts in the game. A relentless grinder who reached the Ally Pally semis in 2026.',
+    form: ['L', 'W', 'L', 'W', 'W'],
+    overall: 88,
+    composure: 84,
+    accent: '#ff914d',
+    appearance: {
+      skin: '#edb68f', hair: '#2a1c14', hairStyle: 'long', beard: 'full',
+      shirt: '#151515', shirtTrim: '#f07a2c',
+    },
+  },
+  {
+    id: 'noppert',
+    name: 'Danny Noppert',
+    nickname: 'The Freeze',
+    nation: 'NED',
+    rank: 15,
+    age: 35,
+    dob: '31 Dec 1990',
+    avg: 94.48,
+    checkout: 37.9,
+    t20: 40.2,
+    winRate: 55.4,
+    highCheckout: 145,
+    max180sPerMatch: 2.7,
+    walkOn: { song: 'High Hopes', artist: 'Panic! at the Disco', mood: 'anthem' },
+    dartsUsed: '23g Winmau',
+    titles: '2022 UK Open champion',
+    bio: 'The Freeze is calmness personified. He grinds legs out without ever showing a flicker of panic.',
+    form: ['L', 'W', 'L', 'W', 'W'],
+    overall: 88,
+    composure: 86,
+    accent: '#ff8a2a',
+    appearance: {
+      skin: '#f1bd98', hair: '#b07b45', hairStyle: 'short', beard: 'stubble',
+      shirt: '#e06a1e', shirtTrim: '#151515',
+    },
+  },
+  {
+    id: 'dobey',
+    name: 'Chris Dobey',
+    nickname: 'Hollywood',
+    nation: 'ENG',
+    rank: 16,
+    age: 36,
+    dob: '31 May 1990',
+    avg: 94.28,
+    checkout: 36.4,
+    t20: 43.4,
+    winRate: 42.5,
+    highCheckout: 170,
+    max180sPerMatch: 3.5,
+    walkOn: { song: 'Hey Jude', artist: 'The Beatles', mood: 'anthem' },
+    dartsUsed: '23g Target',
+    titles: '2023 World Masters champion',
+    bio: 'Hollywood is a classy scorer with one of the best first-nine averages in the world. The crowd loves him at Ally Pally.',
+    form: ['L', 'L', 'W', 'L', 'W'],
+    overall: 86,
+    composure: 80,
+    accent: '#8fb4ff',
+    appearance: {
+      skin: '#efbb95', hair: '#3a2719', hairStyle: 'short', beard: 'stubble',
+      shirt: '#232e58', shirtTrim: '#f2f2f2',
+    },
+  },
+  {
+    id: 'doets',
+    name: 'Kevin Doets',
+    nickname: 'Hawk Eye',
+    nation: 'NED',
+    rank: 17,
+    age: 28,
+    dob: '5 May 1998',
+    avg: 96.92,
+    checkout: 42.7,
+    t20: 43.2,
+    winRate: 66.7,
+    highCheckout: 170,
+    max180sPerMatch: 4.2,
+    walkOn: { song: 'You Give Love a Bad Name', artist: 'Bon Jovi', mood: 'rock' },
+    dartsUsed: 'Target',
+    titles: 'World #17 · PDC ranking title winner',
+    bio: 'Hawk Eye is a rapid riser with a smooth throw and fearless attitude. A serious dark horse in any draw.',
+    form: ['W', 'W', 'W', 'L', 'W'],
+    overall: 89,
+    composure: 84,
+    accent: '#ffb347',
+    appearance: {
+      skin: '#eab48f', hair: '#c08a54', hairStyle: 'short', beard: 'none',
+      shirt: '#124e9a', shirtTrim: '#f3a12a',
+    },
+  },
+  {
+    id: 'anderson',
+    name: 'Gary Anderson',
+    nickname: 'The Flying Scotsman',
+    nation: 'SCO',
+    rank: 18,
+    age: 56,
+    dob: '22 Dec 1970',
+    avg: 97.16,
+    checkout: 40.6,
+    t20: 42.7,
+    winRate: 60.0,
+    highCheckout: 170,
+    max180sPerMatch: 5.4,
+    walkOn: { song: 'Jump Around', artist: 'House of Pain', mood: 'hype' },
+    dartsUsed: '23g Unicorn',
+    titles: '2x World Champion (2015, 2016)',
+    bio: 'The Flying Scotsman remains box office. Two world titles and one of the most natural, rhythmical throws ever seen.',
+    form: ['W', 'W', 'L', 'W', 'L'],
+    overall: 90,
+    composure: 89,
+    accent: '#ffd34d',
+    appearance: {
+      skin: '#edb58f', hair: '#c9c2b6', hairStyle: 'short', beard: 'stubble',
+      shirt: '#e7a321', shirtTrim: '#141414',
+    },
+  },
+  {
+    id: 'woodhouse',
+    name: 'Luke Woodhouse',
+    nickname: 'Woody',
+    nation: 'ENG',
+    rank: 19,
+    age: 38,
+    dob: '13 Oct 1988',
+    avg: 95.79,
+    checkout: 40.1,
+    t20: 42.0,
+    winRate: 52.1,
+    highCheckout: 170,
+    max180sPerMatch: 3.0,
+    walkOn: { song: 'C\'est la vie', artist: 'Stereophonics', mood: 'rock' },
+    dartsUsed: '22g Harrows',
+    titles: 'World #19 · 2026 European Tour winner',
+    bio: 'Woody has worked his way into the world\'s top 20 with a smooth, unflustered throw and a dangerous scoring game.',
+    form: ['L', 'W', 'W', 'L', 'W'],
+    overall: 86,
+    composure: 80,
+    accent: '#bc8cff',
+    appearance: {
+      skin: '#ecb690', hair: '#4a3423', hairStyle: 'short', beard: 'stubble',
+      shirt: '#2c1a55', shirtTrim: '#f6c843',
+    },
+  },
+  {
+    id: 'wattimena',
+    name: 'Jermaine Wattimena',
+    nickname: 'The Machine Gun',
+    nation: 'NED',
+    rank: 20,
+    age: 38,
+    dob: '9 Mar 1988',
+    avg: 92.68,
+    checkout: 37.2,
+    t20: 39.7,
+    winRate: 48.9,
+    highCheckout: 160,
+    max180sPerMatch: 2.6,
+    walkOn: { song: 'Bella Ciao', artist: 'Hardwell & Gunz for Hire', mood: 'hype' },
+    dartsUsed: '22g Bulls',
+    titles: 'World #20 · 3x PDC ranking title winner',
+    bio: 'The Machine Gun fires darts at whirring speed. On song, his rapid rhythm can blow any opponent off the board.',
+    form: ['W', 'L', 'W', 'L', 'L'],
+    overall: 85,
+    composure: 77,
+    accent: '#ff7f50',
+    appearance: {
+      skin: '#e7ad86', hair: '#1d1714', hairStyle: 'buzz', beard: 'goatee',
+      shirt: '#1e3c8c', shirtTrim: '#f05b2a',
+    },
+  },
+];
+
+/**
+ * AI calibration, fitted by simulation against each player's real 12-month average and
+ * checkout % (snapshot 23 Dec 2026). `scoring` is the AI's effective treble-20 hit rate;
+ * `double` is its base double hit rate before strong/weak double adjustments.
+ * A 501 leg played by the AI reproduces the real numbers to within about ±2 average / ±3%.
+ */
+export const AI_CALIBRATION: Record<string, { scoring: number; double: number }> = {
+  littler: { scoring: 0.465, double: 0.442 },
+  'van-veen': { scoring: 0.429, double: 0.493 },
+  price: { scoring: 0.435, double: 0.433 },
+  humphries: { scoring: 0.456, double: 0.421 },
+  clayton: { scoring: 0.41, double: 0.442 },
+  'van-gerwen': { scoring: 0.427, double: 0.412 },
+  'ross-smith': { scoring: 0.42, double: 0.427 },
+  wade: { scoring: 0.419, double: 0.42 },
+  aspinall: { scoring: 0.43, double: 0.444 },
+  bunting: { scoring: 0.425, double: 0.389 },
+  nijman: { scoring: 0.427, double: 0.48 },
+  schindler: { scoring: 0.407, double: 0.382 },
+  rock: { scoring: 0.412, double: 0.405 },
+  searle: { scoring: 0.414, double: 0.428 },
+  noppert: { scoring: 0.413, double: 0.398 },
+  dobey: { scoring: 0.42, double: 0.358 },
+  doets: { scoring: 0.425, double: 0.458 },
+  anderson: { scoring: 0.438, double: 0.431 },
+  woodhouse: { scoring: 0.425, double: 0.389 },
+  wattimena: { scoring: 0.396, double: 0.39 },
+};
+
+export const PLAYERS: Player[] = SEEDS.map((seed) => ({
+  ...seed,
+  attrs: deriveAttrs(seed),
+  aiScoring: AI_CALIBRATION[seed.id]?.scoring,
+  aiDouble: AI_CALIBRATION[seed.id]?.double,
+}));
+
+export const PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(
+  PLAYERS.map((p) => [p.id, p]),
+);
+
+export function getPlayer(id: string): Player {
+  return PLAYERS_BY_ID[id] ?? PLAYERS[0];
+}
+
+export const SKIN_TONES = ['#f6c9a8', '#f0b892', '#e5ae88', '#c98c65', '#9c6647', '#6f4630'];
+export const HAIR_COLOURS = ['#16110d', '#3a2618', '#5f4028', '#a5703f', '#c9b28b', '#d8d2c8'];
+export const SHIRT_COLOURS = ['#0c1b48', '#131315', '#a5162a', '#0d7048', '#5b2a8a', '#e7a321', '#1c4f9c', '#d9d5c8'];
+export const TRIM_COLOURS = ['#d6ff3f', '#5fe3ff', '#ff5b6b', '#ffffff', '#ffc857', '#3ce38a'];
+
+export const ARCHETYPES: Record<
+  CreatedPro['archetype'],
+  { name: string; tagline: string; detail: string; composure: number; windowBonus: number }
+> = {
+  sharpshooter: {
+    name: 'Sharpshooter',
+    tagline: 'Treble machine',
+    detail: 'A cleaner release window (+0.02) makes grouping trebles easier.',
+    composure: 81,
+    windowBonus: 0.02,
+  },
+  finisher: {
+    name: 'Finisher',
+    tagline: 'Ice on the outer ring',
+    detail: 'A wider release window (+0.01) and strong composure for double trouble.',
+    composure: 85,
+    windowBonus: 0.01,
+  },
+  iceman: {
+    name: 'Iceman',
+    tagline: 'Never rushed',
+    detail: 'Elite composure (93) cuts down reticle sway in big moments.',
+    composure: 93,
+    windowBonus: 0,
+  },
+};
+
+/**
+ * Convert a created pro + career progress into a Player-like object for HUDs,
+ * walk-ons and the match engine. The human player's throw still decides every dart.
+ */
+export function buildCustomPlayer(pro: CreatedPro, wins: number, kitColours?: { shirt: string; trim: string }): Player {
+  const arch = ARCHETYPES[pro.archetype];
+  const w = Math.max(0, wins);
+  const avg = Number((88.0 + w * 1.6).toFixed(2));
+  const checkout = Number((36.0 + w * 1.1).toFixed(1));
+  const t20 = Number((35.5 + w * 1.8).toFixed(1));
+  const winRate = Number((50 + w * 6).toFixed(1));
+  const composure = Math.min(98, arch.composure + w * 0.7);
+  const overall = Math.min(96, Math.round(80 + w * 1.5));
+  const appearance: Appearance = {
+    skin: pro.skin,
+    hair: pro.hair,
+    hairStyle: pro.hairStyle,
+    beard: pro.beard,
+    shirt: kitColours?.shirt ?? pro.shirt,
+    shirtTrim: kitColours?.trim ?? pro.shirtTrim,
+  };
+  const seed = {
+    avg, checkout, t20, winRate, composure,
+  };
+  return {
+    id: 'custom-pro',
+    name: pro.name,
+    nickname: pro.nickname,
+    nation: pro.nation,
+    rank: 32,
+    age: 21,
+    dob: '—',
+    avg,
+    checkout,
+    t20,
+    winRate,
+    highCheckout: 170,
+    max180sPerMatch: 3.0,
+    walkOn: { song: 'Your Walk-On', artist: 'AP27 Entrance Mix', mood: 'hype' },
+    dartsUsed: 'Custom build',
+    titles: w > 0 ? `${w} win${w === 1 ? '' : 's'} on the Road to Ally Pally` : 'Road to Ally Pally contender',
+    bio: `A ${arch.name.toLowerCase()} from ${NATION_NAMES[pro.nation]} chasing glory at Alexandra Palace.`,
+    form: [],
+    overall,
+    composure,
+    attrs: deriveAttrs(seed),
+    appearance,
+    accent: kitColours?.trim ?? pro.shirtTrim,
+    isCustom: true,
+    windowBonus: arch.windowBonus,
+    // Custom pros use the same calibrated model as the real roster, scaled up as they win.
+    aiScoring: t20 / 100 + 0.03,
+    aiDouble: checkout / 100,
+  };
+}
+
+export function getCareerOpponent(roundIndex: number, players: Player[] = PLAYERS): Player {
+  const rank = ROUTE_OPPONENT_RANKS[roundIndex] ?? 1;
+  return players.find((p) => p.rank === rank) ?? players[0];
+}
+
+export function buildCareerConfig(profile: {
+  career: { roundIndex: number; pro: CreatedPro | null; wins: number };
+  loadout: { equipment: { colPrimary: string; colSecondary: string } };
+  settings: { difficulty: 'pro' | 'elite' };
+}): MatchConfig | null {
+  if (!profile.career.pro) return null;
+  const round = CAREER_ROUNDS[profile.career.roundIndex];
+  if (!round) return null;
+  const opp = getCareerOpponent(profile.career.roundIndex);
+  // Career player kit follows the active kit colourway (home = created colours).
+  const custom = profile.career.pro;
+  return {
+    mode: 'career',
+    p1Id: 'custom-pro',
+    p2Id: opp.id,
+    setsToWin: round.setsToWin,
+    legsToWin: 3,
+    startScore: 501,
+    venueId: 'ally-pally',
+    eventName: 'World Darts Championship',
+    roundName: round.name,
+    difficulty: profile.settings.difficulty,
+    p1Custom: custom,
+    careerRoundIndex: profile.career.roundIndex,
+    prize: round.prize,
+  };
+}
+
+export interface CareerRound {
+  name: string;
+  format: string;
+  setsToWin: number;
+  prize: number;
+  blurb: string;
+}
+
+export const CAREER_ROUNDS: CareerRound[] = [
+  { name: 'Last 32', format: 'Best of 3 sets', setsToWin: 2, prize: 15000, blurb: 'Win on the Ally Pally stage for the first time.' },
+  { name: 'Last 16', format: 'Best of 3 sets', setsToWin: 2, prize: 25000, blurb: 'The seeds are sharpening their knives.' },
+  { name: 'Quarter-Final', format: 'Best of 5 sets', setsToWin: 3, prize: 50000, blurb: 'Two sessions away from the trophy.' },
+  { name: 'Semi-Final', format: 'Best of 5 sets', setsToWin: 3, prize: 100000, blurb: 'One match from a world final.' },
+  { name: 'World Final', format: 'Best of 7 sets', setsToWin: 4, prize: 500000, blurb: 'Beat the world number one for the Sid Waddell-style glory.' },
+];
+
+export const CAREER_FIELD_NOTE = 'Last 32 → Final · every set is first to 3 legs, double-out 501.';
